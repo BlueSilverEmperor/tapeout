@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TAPEOUT // Computer Architecture Hardware-Software Co-Design Sandbox</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- EDA TOP NAVIGATION BAR -->
+  <header class="eda-header">
+    <div class="brand">
+      <div class="brand-chip">TAPEOUT</div>
+      <div class="brand-title">SILICON CO-DESIGN SANDBOX</div>
+      <span class="brand-course font-mono">[25CSE211 UNITS I–V]</span>
+    </div>
+
+    <!-- GAUNTLET PHASE STEPPER TABS -->
+    <nav class="phase-nav">
+      <button class="phase-btn" id="tabPhase1" onclick="switchPhase(1)">
+        <span class="step-num">01</span> FLOORPLANNING
+      </button>
+      <button class="phase-btn active" id="tabPhase2" onclick="switchPhase(2)">
+        <span class="step-num">02</span> ASSEMBLY & MAPPING
+      </button>
+      <button class="phase-btn" id="tabPhase3" onclick="switchPhase(3)">
+        <span class="step-num">03</span> TELEMETRY & HEATMAP
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN GAUNTLET VIEWPORT -->
+  <main class="viewport">
+
+    <!-- PHASE 1: SILICON FLOORPLANNING & PHYSICAL INVARIANTS -->
+    <section class="tab-pane" id="panePhase1">
+      <div class="floorplan-container">
+        
+        <!-- Interactive Die-Shot Canvas -->
+        <div class="die-canvas-wrapper">
+          <div class="gauges-bar">
+            <div class="gauge-card">
+              <span class="gauge-label">Total Die Area</span>
+              <span class="gauge-val font-mono" id="valArea">0.00 mm²</span>
+              <span class="gauge-budget font-mono" id="budgetArea">Budget: ≤ 120 mm²</span>
+            </div>
+            <div class="gauge-card">
+              <span class="gauge-label">Peak TDP</span>
+              <span class="gauge-val font-mono" id="valTdp">0.00 W</span>
+              <span class="gauge-budget font-mono" id="budgetTdp">Budget: ≤ 40 W</span>
+            </div>
+            <div class="gauge-card">
+              <span class="gauge-label">Critical Path Delay</span>
+              <span class="gauge-val font-mono" id="valDelay">0.000 ns</span>
+              <span class="gauge-budget font-mono">Margin: 0.15 ns</span>
+            </div>
+            <div class="gauge-card">
+              <span class="gauge-label">Clock Rate (R)</span>
+              <span class="gauge-val font-mono" id="valClockRate">0.000 GHz</span>
+              <span class="gauge-budget font-mono">R = 1 / Delay</span>
+            </div>
+          </div>
+
+          <div class="die-shot-frame" id="dieShotFrame">
+            <!-- Silicon Modules -->
+            <div class="silicon-block active" id="blockDatapath">
+              <div class="block-header"><span>Datapath (Unit II)</span><span id="labelBus">1-BUS</span></div>
+              <div class="block-stat font-mono" id="statDatapath">8.5 mm² | 2.4 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockControl">
+              <div class="block-header"><span>Control Unit (Unit II)</span><span id="labelControl">HARDWIRED</span></div>
+              <div class="block-stat font-mono" id="statControl">12.0 mm² | 4.2 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockAlu">
+              <div class="block-header"><span>ALU Core (Unit IV)</span><span id="labelAlu">SHIFT-ADD</span></div>
+              <div class="block-stat font-mono" id="statAlu">7.5 mm² | 2.7 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockAgu">
+              <div class="block-header"><span>AGU / Decoders (Unit I)</span><span>ISA</span></div>
+              <div class="block-stat font-mono" id="statAgu">5.5 mm² | 1.4 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockCache" style="grid-column: span 2; grid-row: span 2;">
+              <div class="block-header"><span>L1 SRAM Cache (Unit III)</span><span id="labelCache">1KB DIRECT</span></div>
+              <div class="block-stat font-mono" id="statCache">9.1 mm² | 2.0 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockPipeline">
+              <div class="block-header"><span>5-Stage Pipeline (Unit V)</span><span id="labelPipe">FORWARDING ON</span></div>
+              <div class="block-stat font-mono" id="statPipeline">24.5 mm² | 8.7 W</div>
+            </div>
+
+            <div class="silicon-block active" id="blockDma">
+              <div class="block-header"><span>I/O & DMA (Unit IV)</span><span id="labelDma">POLLING</span></div>
+              <div class="block-stat font-mono" id="statDma">2.0 mm² | 0.6 W</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hardware Controls Sidebar -->
+        <aside class="config-sidebar">
+          <div class="config-section">
+            <div class="config-section-title">Unit II: Datapath & Control</div>
+            <div class="control-row">
+              <label>Bus Topology</label>
+              <select id="cfgBus" onchange="updateFloorplan()">
+                <option value="SINGLE_BUS">Single-Bus (Serialized Transfers)</option>
+                <option value="THREE_BUS">Three-Bus (Concurrent Transfers)</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label>Control Unit</label>
+              <select id="cfgControl" onchange="updateFloorplan()">
+                <option value="HARDWIRED">Hardwired (Fast Combinational)</option>
+                <option value="MICROPROGRAMMED">Microprogrammed (ROM)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <div class="config-section-title">Unit IV: Arithmetic Units</div>
+            <div class="control-row">
+              <label>Multiplier</label>
+              <select id="cfgMul" onchange="updateFloorplan()">
+                <option value="SHIFT_ADD">Shift-Add (32 cycles)</option>
+                <option value="BOOTH">Booth's Algorithm (16 cycles)</option>
+                <option value="RADIX4_BIT_PAIR">Radix-4 Bit-Pair (8 cycles)</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label>Divider</label>
+              <select id="cfgDiv" onchange="updateFloorplan()">
+                <option value="RESTORING">Restoring (32 cycles)</option>
+                <option value="NON_RESTORING">Non-Restoring (16 cycles)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <div class="config-section-title">Unit I: Addressing Modes</div>
+            <div class="control-row">
+              <label><input type="checkbox" id="modeDirect" checked onchange="updateFloorplan()"> Direct [addr]</label>
+              <label><input type="checkbox" id="modeRegInd" checked onchange="updateFloorplan()"> Reg-Indirect [R1]</label>
+            </div>
+            <div class="control-row">
+              <label><input type="checkbox" id="modeDisp" checked onchange="updateFloorplan()"> Displacement [R1 + 4]</label>
+              <label><input type="checkbox" id="modeAutoinc" checked onchange="updateFloorplan()"> Autoincrement (R1)+</label>
+            </div>
+            <div class="control-row">
+              <label><input type="checkbox" id="modeInd" onchange="updateFloorplan()"> Indirect [[addr]]</label>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <div class="config-section-title">Unit III: L1 SRAM Cache</div>
+            <div class="control-row">
+              <label>Capacity</label>
+              <select id="cfgCacheCap" onchange="updateFloorplan()">
+                <option value="512">512 Bytes</option>
+                <option value="1024" selected>1024 Bytes (1 KB)</option>
+                <option value="2048">2048 Bytes (2 KB)</option>
+                <option value="4096">4096 Bytes (4 KB)</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label>Associativity</label>
+              <select id="cfgCacheMapping" onchange="updateFloorplan()">
+                <option value="DIRECT_MAPPED">Direct-Mapped</option>
+                <option value="SET_ASSOCIATIVE_2">2-Way Set-Associative</option>
+                <option value="SET_ASSOCIATIVE_4">4-Way Set-Associative</option>
+                <option value="SET_ASSOCIATIVE_8">8-Way Set-Associative</option>
+                <option value="FULLY_ASSOCIATIVE">Fully Associative</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label>Write Policy</label>
+              <select id="cfgCacheWrite" onchange="updateFloorplan()">
+                <option value="WRITE_BACK">Write-Back (Dirty Bits)</option>
+                <option value="WRITE_THROUGH">Write-Through</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <div class="config-section-title">Unit V: Pipelining & Hazards</div>
+            <div class="control-row">
+              <label><input type="checkbox" id="cfgForwarding" checked onchange="updateFloorplan()"> Data Forwarding (EX->EX, MEM->EX)</label>
+            </div>
+            <div class="control-row">
+              <label>Branch Prediction</label>
+              <select id="cfgBranch" onchange="updateFloorplan()">
+                <option value="STATIC_NOT_TAKEN">Static Not Taken</option>
+                <option value="STATIC_TAKEN">Static Taken</option>
+                <option value="BTB_2BIT_SATURATING">2-Bit Saturating BTB</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <div class="config-section-title">Unit IV: I/O & DMA</div>
+            <div class="control-row">
+              <label>I/O Mode</label>
+              <select id="cfgIoMode" onchange="updateFloorplan()">
+                <option value="PROGRAMMED_POLLING">Polling</option>
+                <option value="INTERRUPT_DRIVEN">Interrupt-Driven</option>
+                <option value="DMA" selected>DMA Controller</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label>DMA Mode</label>
+              <select id="cfgDmaMode" onchange="updateFloorplan()">
+                <option value="BURST">Burst Mode</option>
+                <option value="CYCLE_STEALING">Cycle-Stealing</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-tapeout" onclick="lockSiliconTapeout()">
+            Tape Out & Lock Silicon ->
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PHASE 2: ASSEMBLY & MEMORY MAPPING -->
+    <section class="tab-pane active" id="panePhase2">
+      <div class="phase2-container">
+        
+        <!-- Left: Split-Pane Editor -->
+        <div class="editor-pane">
+          <div class="editor-toolbar">
+            <div class="preset-selector-group">
+              <span class="toolbar-label">CAMPAIGN PRESETS:</span>
+              <select id="selectWorkload" onchange="loadSelectedWorkload()">
+                <option value="binary_search" selected>Binary Search Branch Stress (Unit V)</option>
+                <option value="image_blur">2D Image Blur Filter (Unit III & IV)</option>
+                <option value="matrix_multiply">2x2 Matrix Multiplication (Unit III & IV)</option>
+                <option value="fibonacci_recursive">Fibonacci Loop (Unit I & II)</option>
+                <option value="fir_filter_dma">FIR Filter & DMA Audio Streamer (Unit IV)</option>
+                <option value="cache_thrashing">[Scenario] Cache Thrashing Storm</option>
+                <option value="load_use_hazard">[Scenario] Load-Use RAW Hazard</option>
+              </select>
+            </div>
+            <button class="btn-flash" id="btnAssemble" onclick="assembleAndFlash()">
+              <span id="btnAssembleText">Assemble & Flash Memory</span>
+            </button>
+          </div>
+          <div class="code-wrapper">
+            <textarea class="code-textarea font-mono" id="asmCode" spellcheck="false"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Linter & Cache Map Table -->
+        <aside class="memory-allocator-pane">
+          <div class="config-section">
+            <div class="config-section-title">Live ISA & Hazard Linter</div>
+            <div id="lintResults" class="font-mono lint-box">
+              <span style="color: #38BDF8;">● LINTER ACTIVE:</span> Type or select a preset to validate ISA and detect hazards.
+            </div>
+          </div>
+
+          <div class="config-section" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="config-section-title">Cache Set Mapping Preview</div>
+            <p style="font-size: 11px; color: #94A3B8; margin-bottom: 10px;">
+              Visualizes target set indices for mapped data addresses to prevent conflict misses:
+            </p>
+            <div class="cache-table-wrapper">
+              <table class="cache-alloc-table font-mono" id="cacheAllocTable">
+                <thead>
+                  <tr>
+                    <th>Address</th>
+                    <th>Word Value</th>
+                    <th>Target Set</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="cacheSetTableBody">
+                  <!-- Auto-populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PHASE 3: TELEMETRY & BOTTLENECK HEATMAP -->
+    <section class="tab-pane" id="panePhase3">
+      <div class="phase3-container">
+        
+        <!-- Main Execution Canvas & Ticker -->
+        <div class="telemetry-main">
+          <!-- The Basic Performance Equation Ticker: T = (N * S) / R -->
+          <div class="equation-ticker">
+            <div class="eq-item">
+              <span class="eq-label">EXECUTION TIME (T)</span>
+              <span class="eq-val font-mono" id="eqT">0.00 ns</span>
+            </div>
+            <div class="eq-operator">=</div>
+            <div class="eq-item">
+              <span class="eq-label">INSTRUCTIONS (N)</span>
+              <span class="eq-val font-mono" id="eqN">0</span>
+            </div>
+            <div class="eq-operator">×</div>
+            <div class="eq-item">
+              <span class="eq-label">AVG CPI (S)</span>
+              <span class="eq-val font-mono" id="eqS">0.00</span>
+            </div>
+            <div class="eq-operator">/</div>
+            <div class="eq-item">
+              <span class="eq-label">CLOCK RATE (R)</span>
+              <span class="eq-val font-mono" id="eqR">0.00 GHz</span>
+            </div>
+            <div class="eq-item" style="border-left: 1px solid #334155; padding-left: 16px;">
+              <span class="eq-label">TOTAL CYCLES</span>
+              <span class="eq-val font-mono" id="simCycle">0</span>
+            </div>
+          </div>
+
+          <!-- Controls Bar -->
+          <div class="controls-bar">
+            <button class="btn-ctrl primary" onclick="stepSimulation()">Step Cycle</button>
+            <button class="btn-ctrl" id="btnPlayPause" onclick="togglePlayPause()">Run</button>
+            <button class="btn-ctrl" onclick="runToEnd()">Fast-Forward</button>
+            <button class="btn-ctrl" onclick="resetSimulation()">Reset</button>
+            <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 11px; color: #94A3B8;">STATUS:</span>
+              <span id="haltBadge" class="font-mono badge-status">READY</span>
+            </div>
+          </div>
+
+          <!-- 5-Stage Pipeline Telemetry -->
+          <div class="pipeline-view">
+            <div style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase;">
+              5-Stage RISC Pipeline Occupancy (Unit V)
+            </div>
+            <div class="pipeline-stages">
+              <div class="stage-card" id="cardIF">
+                <span class="stage-name">IF (Fetch)</span>
+                <span class="stage-inst font-mono" id="textIF">-</span>
+              </div>
+              <div class="stage-card" id="cardID">
+                <span class="stage-name">ID (Decode)</span>
+                <span class="stage-inst font-mono" id="textID">-</span>
+              </div>
+              <div class="stage-card" id="cardEX">
+                <span class="stage-name">EX (Execute)</span>
+                <span class="stage-inst font-mono" id="textEX">-</span>
+              </div>
+              <div class="stage-card" id="cardMEM">
+                <span class="stage-name">MEM (Memory)</span>
+                <span class="stage-inst font-mono" id="textMEM">-</span>
+              </div>
+              <div class="stage-card" id="cardWB">
+                <span class="stage-name">WB (Write-Back)</span>
+                <span class="stage-inst font-mono" id="textWB">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Silicon Thermal & Utilization Heatmap -->
+          <div style="padding: 16px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 10px;">
+              Silicon Thermal & Utilization Heatmap
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+              <div class="silicon-block" id="heatAlu">
+                <div class="block-header"><span>ALU Arithmetic Block</span><span id="valTempAlu">35.0°C</span></div>
+                <div class="block-stat" id="statHeatAlu">Active Multipliers/Dividers</div>
+              </div>
+              <div class="silicon-block" id="heatCache">
+                <div class="block-header"><span>L1 SRAM Array</span><span id="valTempCache">35.0°C</span></div>
+                <div class="block-stat" id="statHeatCache">Tag Access & Data Muxes</div>
+              </div>
+              <div class="silicon-block" id="heatDma">
+                <div class="block-header"><span>DMA & Bus Arbiter</span><span id="valBusOwner">CPU Owned</span></div>
+                <div class="block-stat" id="statDmaContention">Contention Stalls: 0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live RTN Micro-Step Stream -->
+          <div style="padding: 0 20px 20px 20px; flex: 1; display: flex; flex-direction: column;">
+            <div style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 6px;">
+              Register Transfer Notation (RTN) Micro-Operations Stream (Unit II)
+            </div>
+            <div class="rtn-log font-mono" id="rtnLogStream" style="flex: 1;">
+              <!-- RTN strings appended here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Sidebar (Registers, Status Flags, Cache Stats) -->
+        <aside class="telemetry-sidebar">
+          <div class="side-panel">
+            <div class="side-title">Program Counter & Status Flags</div>
+            <div style="display: flex; gap: 12px; margin-bottom: 10px;">
+              <div class="reg-cell font-mono" style="flex: 1;">PC: <span id="valPC" style="color: #38BDF8;">0x0000</span></div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <div class="reg-cell font-mono" id="flagZ">Z: 0</div>
+              <div class="reg-cell font-mono" id="flagN">N: 0</div>
+              <div class="reg-cell font-mono" id="flagC">C: 0</div>
+              <div class="reg-cell font-mono" id="flagV">V: 0</div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="side-title">Register File (R0 – R15)</div>
+            <div class="reg-grid font-mono" id="regGrid">
+              <!-- R0 to R15 -->
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="side-title">L1 Cache Telemetry & 3Cs</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px;">
+              <div>Hits: <span id="cacheHits" class="font-mono" style="color: #10B981;">0</span></div>
+              <div>Misses: <span id="cacheMisses" class="font-mono" style="color: #EF4444;">0</span></div>
+              <div style="grid-column: span 2;">Hit Rate: <span id="cacheHitRate" class="font-mono" style="color: #38BDF8; font-weight: bold;">0.0%</span></div>
+              <div>Compulsory: <span id="missCompulsory" class="font-mono">0</span></div>
+              <div>Conflict: <span id="missConflict" class="font-mono">0</span></div>
+              <div>Capacity: <span id="missCapacity" class="font-mono">0</span></div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
