@@ -1,5 +1,9 @@
 # TAPEOUT // Computer Architecture & Organization (25CSE211) Sandbox
 
+## Live Deployment
+
+- **Deployed App:** [https://tapeout-five.vercel.app](https://tapeout-five.vercel.app)
+
 **Tapeout** is a cycle-accurate, deterministic Computer Architecture and Organization (Course Code: **25CSE211**) hardware-software co-design sandbox implemented in pure **Python**.
 
 It models genuine silicon physical trade-offs across all 5 syllabus units, enforces the **Basic Performance Equation** ($T = (N \times S) / R$), and provides both a headless deterministic engine and a high-contrast dark-mode Electronic Design Automation (EDA) interface.
